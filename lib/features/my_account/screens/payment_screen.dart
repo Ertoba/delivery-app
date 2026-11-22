@@ -49,6 +49,7 @@ class PaymentScreen extends StatelessWidget {
             : CollectCashPaymentSheet(
                 payment: payment,
                 verify: controller.getCollectCashPaymentStatus,
+                cancel: controller.cancelCollectCashPayment,
                 refreshAccount: controller.refreshSettledCashPayment,
               ),
       ),

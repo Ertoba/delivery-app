@@ -14,6 +14,9 @@ abstract class MyAccountRepositoryInterface implements RepositoryInterface {
   Future<CollectCashPaymentStatus> getCollectCashPaymentStatus(
     CollectCashPayment payment,
   );
+  Future<CollectCashPaymentStatus> cancelCollectCashPayment(
+    CollectCashPayment payment,
+  );
   Future<dynamic> getWalletProvidedEarningList();
   Future<dynamic> makeWalletAdjustment();
   Future<EarningReportModel?> getEarningReport({

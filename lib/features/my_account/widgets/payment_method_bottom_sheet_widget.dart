@@ -40,238 +40,257 @@ class _PaymentMethodBottomSheetWidgetState
       return CollectCashPaymentSheet(
         payment: _payment!,
         verify: controller.getCollectCashPaymentStatus,
+        cancel: controller.cancelCollectCashPayment,
         refreshAccount: controller.refreshSettledCashPayment,
         statusOnly: _statusOnly,
         onTerminal: controller.finishCashPayment,
       );
     }
-    return Container(
-      padding: const EdgeInsets.only(
-        top: Dimensions.paddingSizeSmall,
-        left: Dimensions.paddingSizeDefault,
-        right: Dimensions.paddingSizeDefault,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(Dimensions.radiusExtraLarge),
-          topRight: Radius.circular(Dimensions.radiusExtraLarge),
+    return PopScope<Object?>(
+      canPop: !_starting,
+      child: Container(
+        padding: const EdgeInsets.only(
+          top: Dimensions.paddingSizeSmall,
+          left: Dimensions.paddingSizeDefault,
+          right: Dimensions.paddingSizeDefault,
         ),
-      ),
-      child: GetBuilder<MyAccountController>(
-        builder: (myAccountController) {
-          final paymentMethods =
-              Get.find<SplashController>()
-                  .configModel
-                  ?.activePaymentMethodList ??
-              <PaymentBody>[];
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(Dimensions.radiusExtraLarge),
+            topRight: Radius.circular(Dimensions.radiusExtraLarge),
+          ),
+        ),
+        child: GetBuilder<MyAccountController>(
+          builder: (myAccountController) {
+            final paymentMethods =
+                Get.find<SplashController>()
+                    .configModel
+                    ?.activePaymentMethodList ??
+                <PaymentBody>[];
 
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                height: 5,
-                width: 50,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  height: 5,
+                  width: 50,
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      context,
+                    ).disabledColor.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+                  ),
                 ),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
+                const SizedBox(height: Dimensions.paddingSizeDefault),
 
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Align(
-                    alignment: Alignment.center,
-                    child: Text(
-                      'payment_method'.tr,
-                      style: robotoBold.copyWith(
-                        fontSize: Dimensions.fontSizeLarge,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Align(
+                      alignment: Alignment.center,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'payment_method'.tr,
+                              style: robotoBold.copyWith(
+                                fontSize: Dimensions.fontSizeLarge,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'close'.tr,
+                            onPressed: _starting
+                                ? null
+                                : () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
+                    const SizedBox(height: Dimensions.paddingSizeDefault),
 
-                  Row(
-                    children: [
-                      Text(
-                        'pay_via_online'.tr,
-                        style: robotoBold.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
+                    Row(
+                      children: [
+                        Text(
+                          'pay_via_online'.tr,
+                          style: robotoBold.copyWith(
+                            fontSize: Dimensions.fontSizeDefault,
+                          ),
                         ),
-                      ),
 
-                      Flexible(
-                        child: Text(
-                          '(${'faster_and_secure_way_to_pay_bill'.tr})',
-                          style: robotoRegular.copyWith(
-                            fontSize: Dimensions.fontSizeSmall,
-                            color: Theme.of(context).hintColor,
+                        Flexible(
+                          child: Text(
+                            '(${'faster_and_secure_way_to_pay_bill'.tr})',
+                            style: robotoRegular.copyWith(
+                              fontSize: Dimensions.fontSizeSmall,
+                              color: Theme.of(context).hintColor,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Dimensions.paddingSizeDefault),
 
-              Flexible(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: ListView.builder(
-                    itemCount: paymentMethods.length,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemBuilder: (context, index) {
-                      final method = paymentMethods[index];
+                Flexible(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: ListView.builder(
+                      itemCount: paymentMethods.length,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemBuilder: (context, index) {
+                        final method = paymentMethods[index];
 
-                      bool isSelected =
-                          myAccountController.paymentIndex == 1 &&
-                          method.getWay ==
-                              myAccountController.digitalPaymentName;
+                        bool isSelected =
+                            myAccountController.paymentIndex == 1 &&
+                            method.getWay ==
+                                myAccountController.digitalPaymentName;
 
-                      return InkWell(
-                        onTap: () {
-                          myAccountController.setPaymentIndex(1);
-                          myAccountController.changeDigitalPaymentName(
-                            method.getWay!,
-                          );
-                        },
-                        child: Container(
-                          margin: const EdgeInsets.only(
-                            bottom: Dimensions.paddingSizeSmall,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: BorderRadius.circular(
-                              Dimensions.radiusDefault,
+                        return InkWell(
+                          onTap: () {
+                            myAccountController.setPaymentIndex(1);
+                            myAccountController.changeDigitalPaymentName(
+                              method.getWay!,
+                            );
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.only(
+                              bottom: Dimensions.paddingSizeSmall,
                             ),
-                            border: Border.all(
-                              color: Theme.of(
-                                context,
-                              ).disabledColor.withValues(alpha: 0.4),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).cardColor,
+                              borderRadius: BorderRadius.circular(
+                                Dimensions.radiusDefault,
+                              ),
+                              border: Border.all(
+                                color: Theme.of(
+                                  context,
+                                ).disabledColor.withValues(alpha: 0.4),
+                              ),
                             ),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Dimensions.paddingSizeDefault,
-                            vertical: Dimensions.paddingSizeLarge,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                height: 20,
-                                width: 20,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: isSelected
-                                      ? Colors.green
-                                      : Theme.of(context).cardColor,
-                                  border: Border.all(
-                                    color: Theme.of(context).disabledColor,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Dimensions.paddingSizeDefault,
+                              vertical: Dimensions.paddingSizeLarge,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  height: 20,
+                                  width: 20,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: isSelected
+                                        ? Colors.green
+                                        : Theme.of(context).cardColor,
+                                    border: Border.all(
+                                      color: Theme.of(context).disabledColor,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.check,
+                                    color: Theme.of(context).cardColor,
+                                    size: 16,
                                   ),
                                 ),
-                                child: Icon(
-                                  Icons.check,
-                                  color: Theme.of(context).cardColor,
-                                  size: 16,
+                                const SizedBox(
+                                  width: Dimensions.paddingSizeDefault,
                                 ),
-                              ),
-                              const SizedBox(
-                                width: Dimensions.paddingSizeDefault,
-                              ),
 
-                              Text(
-                                method.getWayTitle!,
-                                style: robotoMedium.copyWith(
-                                  fontSize: Dimensions.fontSizeDefault,
+                                Text(
+                                  method.getWayTitle!,
+                                  style: robotoMedium.copyWith(
+                                    fontSize: Dimensions.fontSizeDefault,
+                                  ),
                                 ),
-                              ),
-                              const Spacer(),
+                                const Spacer(),
 
-                              CustomImageWidget(
-                                height: 20,
-                                fit: BoxFit.contain,
-                                image: '${method.getWayImageFullUrl}',
-                              ),
-                            ],
+                                CustomImageWidget(
+                                  height: 20,
+                                  fit: BoxFit.contain,
+                                  image: '${method.getWayImageFullUrl}',
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: Dimensions.paddingSizeDefault,
-                  ),
-                  child: CustomButtonWidget(
-                    radius: Dimensions.radiusDefault,
-                    buttonText: 'select'.tr,
-                    isLoading: _starting,
-                    onPressed: () async {
-                      if (paymentMethods.isEmpty || _starting) {
-                        return;
-                      }
-
-                      final bool hasSelectedMethod = paymentMethods.any(
-                        (method) =>
-                            method.getWay ==
-                            myAccountController.digitalPaymentName,
-                      );
-                      if (!hasSelectedMethod) {
-                        myAccountController.setPaymentIndex(1);
-                        myAccountController.changeDigitalPaymentName(
-                          paymentMethods.first.getWay!,
-                          canUpdate: false,
                         );
-                      }
-
-                      final amount = Get.find<ProfileController>()
-                          .profileModel
-                          ?.payableBalance;
-                      if (amount == null || !amount.isFinite || amount <= 0) {
-                        return;
-                      }
-                      setState(() {
-                        _starting = true;
-                        _error = null;
-                      });
-                      final result = await myAccountController
-                          .makeCollectCashPayment(
-                            amount,
-                            myAccountController.digitalPaymentName!,
-                          );
-                      if (!mounted) return;
-                      setState(() {
-                        _starting = false;
-                        _payment = result.payment;
-                        if (!result.isSuccess) _error = result.message;
-                      });
-                    },
-                  ),
-                ),
-              ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                      },
                     ),
                   ),
                 ),
-            ],
-          );
-        },
+
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: Dimensions.paddingSizeDefault,
+                    ),
+                    child: CustomButtonWidget(
+                      radius: Dimensions.radiusDefault,
+                      buttonText: 'select'.tr,
+                      isLoading: _starting,
+                      onPressed: () async {
+                        if (paymentMethods.isEmpty || _starting) {
+                          return;
+                        }
+
+                        final bool hasSelectedMethod = paymentMethods.any(
+                          (method) =>
+                              method.getWay ==
+                              myAccountController.digitalPaymentName,
+                        );
+                        if (!hasSelectedMethod) {
+                          myAccountController.setPaymentIndex(1);
+                          myAccountController.changeDigitalPaymentName(
+                            paymentMethods.first.getWay!,
+                            canUpdate: false,
+                          );
+                        }
+
+                        final amount = Get.find<ProfileController>()
+                            .profileModel
+                            ?.payableBalance;
+                        if (amount == null || !amount.isFinite || amount <= 0) {
+                          return;
+                        }
+                        setState(() {
+                          _starting = true;
+                          _error = null;
+                        });
+                        final result = await myAccountController
+                            .makeCollectCashPayment(
+                              amount,
+                              myAccountController.digitalPaymentName!,
+                            );
+                        if (!mounted) return;
+                        setState(() {
+                          _starting = false;
+                          _payment = result.payment;
+                          if (!result.isSuccess) _error = result.message;
+                        });
+                      },
+                    ),
+                  ),
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

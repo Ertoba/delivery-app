@@ -132,6 +132,7 @@ void main() {
     required Future<void> Function() refresh,
     required void Function(Future<void> Function(Uri)) capture,
     bool statusOnly = false,
+    Future<CollectCashPaymentStatus> Function(CollectCashPayment)? cancel,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -149,6 +150,12 @@ void main() {
                       builder: (_) => CollectCashPaymentSheet(
                         payment: payment,
                         verify: verify,
+                        cancel:
+                            cancel ??
+                            (_) async => CollectCashPaymentStatus(
+                              id,
+                              CollectCashPaymentState.failed,
+                            ),
                         refreshAccount: refresh,
                         pollDelay: Duration.zero,
                         statusOnly: statusOnly,
@@ -331,6 +338,87 @@ void main() {
       }
       expect(verifies, 4);
       expect(checkoutBuilds, 0);
+    },
+  );
+
+  testWidgets(
+    'unknown cancellation keeps modal and requires confirmation before retry',
+    (tester) async {
+      var cancels = 0;
+      await openSheet(
+        tester,
+        verify: (_) async =>
+            CollectCashPaymentStatus(id, CollectCashPaymentState.pending),
+        cancel: (_) async {
+          cancels++;
+          return CollectCashPaymentStatus(id, CollectCashPaymentState.pending);
+        },
+        refresh: () async {},
+        capture: (_) {},
+      );
+      await tester.tap(find.byKey(const Key('cash-payment-close')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(cancels, 1);
+      expect(find.text('inline-checkout'), findsOneWidget);
+      expect(
+        find.byKey(const Key('cash-payment-cancel-error')),
+        findsOneWidget,
+      );
+      expect(find.text('your_payment_is_successfully_completed'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'double X cancels once then releases only modal after confirmation',
+    (tester) async {
+      final result = Completer<CollectCashPaymentStatus>();
+      var cancels = 0;
+      await openSheet(
+        tester,
+        verify: (_) async =>
+            CollectCashPaymentStatus(id, CollectCashPaymentState.pending),
+        cancel: (_) {
+          cancels++;
+          return result.future;
+        },
+        refresh: () async {},
+        capture: (_) {},
+      );
+      await tester.tap(find.byKey(const Key('cash-payment-close')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('cash-payment-close')));
+      expect(cancels, 1);
+      expect(find.text('inline-checkout'), findsOneWidget);
+      result.complete(
+        CollectCashPaymentStatus(id, CollectCashPaymentState.failed),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('account-screen'), findsOneWidget);
+      expect(find.text('inline-checkout'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'already paid during X refreshes account and is never reported cancelled',
+    (tester) async {
+      var refreshes = 0;
+      await openSheet(
+        tester,
+        verify: (_) async =>
+            CollectCashPaymentStatus(id, CollectCashPaymentState.pending),
+        cancel: (_) async =>
+            CollectCashPaymentStatus(id, CollectCashPaymentState.success),
+        refresh: () async {
+          refreshes++;
+        },
+        capture: (_) {},
+      );
+      await tester.tap(find.byKey(const Key('cash-payment-close')));
+      await tester.pumpAndSettle();
+      expect(refreshes, 1);
+      expect(find.text('account-screen'), findsOneWidget);
+      expect(find.text('inline-checkout'), findsNothing);
     },
   );
 

@@ -32,6 +32,11 @@ class MyAccountService implements MyAccountServiceInterface {
   }
 
   @override
+  Future<CollectCashPaymentStatus> cancelCollectCashPayment(
+    CollectCashPayment payment,
+  ) => myAccountRepositoryInterface.cancelCollectCashPayment(payment);
+
+  @override
   Future<List<Transactions>?> getWalletPaymentList() async {
     return await myAccountRepositoryInterface.getList();
   }

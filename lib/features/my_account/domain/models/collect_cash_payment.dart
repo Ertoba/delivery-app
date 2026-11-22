@@ -33,6 +33,8 @@ class CollectCashPaymentStatus {
 class CollectCashPayment {
   static const statusPath =
       '/api/v1/delivery-man/collected-cash-payment-status';
+  static const cancelPath =
+      '/api/v1/delivery-man/cancel-collected-cash-payment';
   final Uri redirectUri;
   final String paymentId;
   final Uri statusUri;

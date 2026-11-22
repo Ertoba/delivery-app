@@ -243,6 +243,22 @@ class MyAccountController extends GetxController implements GetxService {
     CollectCashPayment payment,
   ) => myAccountServiceInterface.getCollectCashPaymentStatus(payment);
 
+  Future<CollectCashPaymentStatus> cancelCollectCashPayment(
+    CollectCashPayment payment,
+  ) async {
+    final result = await myAccountServiceInterface.cancelCollectCashPayment(
+      payment,
+    );
+    if (result.paymentId == payment.paymentId) {
+      finishCashPayment(payment, result.state);
+      return result;
+    }
+    return CollectCashPaymentStatus(
+      payment.paymentId,
+      CollectCashPaymentState.pending,
+    );
+  }
+
   Future<void> refreshSettledCashPayment() async {
     // Never reset a balance locally: fetch the authoritative settled balance
     // and its transaction list only after payment-specific confirmation.

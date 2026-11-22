@@ -18,7 +18,11 @@ void main() {
   };
   const capability = Response(
     statusCode: 200,
-    body: {'verification_version': 1, 'supports_embedded_keepz': true},
+    body: {
+      'verification_version': 1,
+      'supports_embedded_keepz': true,
+      'supports_cancellation': true,
+    },
   );
   late SharedPreferences preferences;
   setUp(() async {
@@ -173,6 +177,75 @@ void main() {
       }
     },
   );
+  test(
+    'cancellation is authenticated POST with exact ID, no payment creation',
+    () async {
+      final api = _Api(
+        preferences,
+        () async => capability,
+        Response(statusCode: 200, body: validInit),
+      );
+      api.cancellationResponse = const Response(
+        statusCode: 200,
+        body: {
+          'payment_id': id,
+          'status': 'failed',
+          'is_paid': false,
+          'is_settled': false,
+          'cancellation_confirmed': true,
+        },
+      );
+      final repository = MyAccountRepository(
+        apiClient: api,
+        sharedPreferences: preferences,
+      );
+      final payment = CollectCashPayment.fromJson(
+        validInit,
+        Uri.parse(AppConstants.baseUrl),
+      );
+      expect(
+        (await repository.cancelCollectCashPayment(payment)).state,
+        CollectCashPaymentState.failed,
+      );
+      expect(api.cancellations.single['payment_id'], id);
+      expect(api.cancellations.single['token'], 'test-only-token');
+      expect(api.creates, 0);
+      expect(api.reads, isEmpty);
+    },
+  );
+
+  test(
+    'unavailable or foreign cancellation response remains pending',
+    () async {
+      final api = _Api(
+        preferences,
+        () async => capability,
+        Response(statusCode: 200, body: validInit),
+      );
+      final repository = MyAccountRepository(
+        apiClient: api,
+        sharedPreferences: preferences,
+      );
+      final payment = CollectCashPayment.fromJson(
+        validInit,
+        Uri.parse(AppConstants.baseUrl),
+      );
+      for (final response in [
+        const Response(statusCode: 500),
+        const Response(
+          statusCode: 200,
+          body: {'payment_id': 'foreign', 'status': 'failed', 'is_paid': false},
+        ),
+      ]) {
+        api.cancellationResponse = response;
+        expect(
+          (await repository.cancelCollectCashPayment(payment)).state,
+          CollectCashPaymentState.pending,
+        );
+      }
+      expect(api.creates, 0);
+    },
+  );
 }
 
 class _Api extends ApiClient {
@@ -180,6 +253,8 @@ class _Api extends ApiClient {
   final Response created;
   final List<String> reads = [];
   int creates = 0;
+  final List<Map<String, dynamic>> cancellations = [];
+  Response? cancellationResponse;
   _Api(SharedPreferences preferences, this.read, this.created)
     : super(appBaseUrl: AppConstants.baseUrl, sharedPreferences: preferences);
 
@@ -201,6 +276,10 @@ class _Api extends ApiClient {
     Map<String, String>? headers,
     bool handleError = true,
   }) async {
+    if (uri == CollectCashPayment.cancelPath) {
+      cancellations.add(Map<String, dynamic>.from(body as Map));
+      return cancellationResponse ?? const Response(statusCode: 500);
+    }
     expect(uri, AppConstants.makeCollectedCashPaymentUri);
     creates++;
     return created;

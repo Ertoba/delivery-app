@@ -15,6 +15,9 @@ abstract class MyAccountServiceInterface {
   Future<CollectCashPaymentStatus> getCollectCashPaymentStatus(
     CollectCashPayment payment,
   );
+  Future<CollectCashPaymentStatus> cancelCollectCashPayment(
+    CollectCashPayment payment,
+  );
   Future<List<Transactions>?> getWalletPaymentList();
   Future<List<Transactions>?> getWalletProvidedEarningList();
   Future<ResponseModel> makeWalletAdjustment();

@@ -1,4 +1,6 @@
 {
+  "cash_payment_cancelling": "Confirming payment cancellation…",
+  "cash_payment_cancel_retry": "Cancellation could not be confirmed. Check the status or try closing again to avoid a duplicate payment.",
   "cash_payment_status_pending": "Payment is not confirmed yet. Check its status before starting another transfer.",
   "cash_payment_verifying": "Verifying payment and balance settlement…",
   "cash_payment_unavailable": "Unable to open payment. Please try again later.",

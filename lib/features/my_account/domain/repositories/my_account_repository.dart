@@ -48,7 +48,8 @@ class MyAccountRepository implements MyAccountRepositoryInterface {
           body is! Map ||
           body['verification_version'] is! int ||
           body['verification_version'] != 1 ||
-          body['supports_embedded_keepz'] != true) {
+          body['supports_embedded_keepz'] != true ||
+          body['supports_cancellation'] != true) {
         return CollectCashPaymentResult.failure('cash_payment_unavailable'.tr);
       }
       final response = await apiClient
@@ -110,6 +111,30 @@ class MyAccountRepository implements MyAccountRepositoryInterface {
         CollectCashPaymentState.pending,
       );
     }
+  }
+
+  @override
+  Future<CollectCashPaymentStatus> cancelCollectCashPayment(
+    CollectCashPayment payment,
+  ) async {
+    try {
+      final response = await apiClient.postData(CollectCashPayment.cancelPath, {
+        'payment_id': payment.paymentId,
+        'token': _getUserToken(),
+      }, handleError: false);
+      if (response.statusCode == 200 && response.body is Map) {
+        return CollectCashPaymentStatus.fromJson(
+          response.body as Map,
+          payment.paymentId,
+        );
+      }
+    } catch (_) {
+      // Never release an unverified transfer just because the modal closed.
+    }
+    return CollectCashPaymentStatus(
+      payment.paymentId,
+      CollectCashPaymentState.pending,
+    );
   }
 
   @override

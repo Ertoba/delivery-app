@@ -388,33 +388,43 @@ class WalletOverviewWidget extends StatelessWidget {
                                                       InkWell(
                                                         onTap: () {
                                                           final config =
-                                                              Get.find<SplashController>()
+                                                              Get.find<
+                                                                    SplashController
+                                                                  >()
                                                                   .configModel;
-                                                          final bool noPaymentMethod =
+                                                          final bool
+                                                          noPaymentMethod =
                                                               config?.activePaymentMethodList ==
                                                                   null ||
-                                                              config!.activePaymentMethodList!
+                                                              config!
+                                                                  .activePaymentMethodList!
                                                                   .isEmpty ||
-                                                              config.digitalPayment != true;
-                                                          final bool isRideActive =
-                                                              AppConstants.appMode ==
-                                                                  AppMode.ride;
-                                                          final double minimumPayableAmount =
+                                                              config.digitalPayment !=
+                                                                  true;
+                                                          final bool
+                                                          isRideActive =
+                                                              AppConstants
+                                                                  .appMode ==
+                                                              AppMode.ride;
+                                                          final double
+                                                          minimumPayableAmount =
                                                               isRideActive
-                                                                  ? (config?.minAmountToPayRider ??
-                                                                      0)
-                                                                  : (config?.minAmountToPayDm ??
-                                                                      0);
-                                                          final double payableBalance =
+                                                              ? (config?.minAmountToPayRider ??
+                                                                    0)
+                                                              : (config?.minAmountToPayDm ??
+                                                                    0);
+                                                          final double
+                                                          payableBalance =
                                                               profileController
-                                                                      .profileModel
-                                                                      ?.payableBalance ??
-                                                                  0;
+                                                                  .profileModel
+                                                                  ?.payableBalance ??
+                                                              0;
 
                                                           if (noPaymentMethod) {
                                                             showCustomBottomSheet(
                                                               child: EmptyStateBottomSheet(
-                                                                noPaymentMethod: true,
+                                                                noPaymentMethod:
+                                                                    true,
                                                               ),
                                                             );
                                                           } else if (minimumPayableAmount >
@@ -427,6 +437,9 @@ class WalletOverviewWidget extends StatelessWidget {
                                                             showCustomBottomSheet(
                                                               child:
                                                                   const PaymentMethodBottomSheetWidget(),
+                                                              isDismissible:
+                                                                  false,
+                                                              enableDrag: false,
                                                             );
                                                           }
                                                         },
