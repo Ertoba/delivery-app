@@ -1,4 +1,6 @@
 {
+  "courier_account_delete_cash_due": "You have cash in hand, you have to pay the due to delete your account.",
+  "courier_account_delete_ongoing_orders": "Please complete your ongoing and accepted orders",
   "chat_send_not_confirmed": "Sending was not confirmed. Check the conversation before trying again.",
   "courier_order_notification": "Order notification",
   "courier_new_order_alert": "New order alert, confirm to proceed",

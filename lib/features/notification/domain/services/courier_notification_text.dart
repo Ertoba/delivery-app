@@ -30,6 +30,10 @@ class CourierNotificationText {
 
   static const _feedbackKeys = <String, String>{
     'active status updated': 'courier_active_status_updated',
+    'you have cash in hand, you have to pay the due to delete your account':
+        'courier_account_delete_cash_due',
+    'please complete your ongoing and accepted orders':
+        'courier_account_delete_ongoing_orders',
     'status updated': 'courier_order_status_updated',
     'order status updated': 'courier_order_status_updated',
     'payment status updated': 'courier_payment_status_updated',

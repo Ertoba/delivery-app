@@ -52,4 +52,23 @@ void main() {
     expect(CourierNotificationText.feedback('Payment status updated'), 'გადახდის სტატუსი განახლდა');
     expect(CourierNotificationText.feedback('Network unavailable'), 'Network unavailable');
   });
+  const cashDue = 'You have cash in hand, you have to pay the due to delete your account.';
+  const orders = 'Please complete your ongoing and accepted orders';
+  for (final entry in {
+    const Locale('ka', 'GE'):
+        'თქვენ გაქვთ შეგროვებული ნაღდი თანხა. ანგარიშის წაშლამდე დაფარეთ დავალიანება.',
+    const Locale('ru', 'RU'):
+        'У вас есть собранные наличные. Погасите задолженность, прежде чем удалить аккаунт.',
+    const Locale('en', 'US'): cashDue,
+  }.entries) {
+    testWidgets('legacy courier account blockers follow ${entry.key}', (tester) async {
+      await chooseLanguage(tester, entry.key);
+      expect(CourierNotificationText.feedback(cashDue), entry.value);
+      if (entry.key.languageCode == 'ka') {
+        expect(CourierNotificationText.feedback(orders),
+            'ანგარიშის წაშლამდე დაასრულეთ მიმდინარე და მიღებული შეკვეთები.');
+      }
+      expect(CourierNotificationText.feedback('Unexpected custom warning'), 'Unexpected custom warning');
+    });
+  }
 }

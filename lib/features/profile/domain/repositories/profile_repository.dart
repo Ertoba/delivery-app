@@ -153,7 +153,16 @@ class ProfileRepository implements ProfileRepositoryInterface {
         'your_account_remove_successfully'.tr,
       );
     } else {
-      responseModel = ResponseModel(false, response.statusText);
+      // Older API versions report an account-deletion refusal with HTTP 203.
+      // Prefer the known API error envelope rather than the HTTP reason phrase.
+      final body = response.body;
+      final errors = body is Map ? body['errors'] : null;
+      final firstError = errors is List && errors.isNotEmpty ? errors.first : null;
+      final detail = firstError is Map ? firstError['message'] : null;
+      responseModel = ResponseModel(
+        false,
+        detail is String && detail.trim().isNotEmpty ? detail : response.statusText,
+      );
     }
     return responseModel;
   }
