@@ -1,3 +1,4 @@
+import 'package:sixam_mart_delivery/features/notification/domain/services/courier_notification_text.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -725,8 +726,9 @@ class NotificationHelper {
         message.data,
       );
 
-      title = message.data['title'];
-      body = message.data['body'];
+      final String? type = message.data['type']?.toString();
+      title = CourierNotificationText.notification(message.data['title']?.toString(), type: type);
+      body = CourierNotificationText.notification(message.data['body']?.toString(), type: type);
       image =
           (message.data['image'] != null && message.data['image'].isNotEmpty)
           ? message.data['image'].startsWith('http')

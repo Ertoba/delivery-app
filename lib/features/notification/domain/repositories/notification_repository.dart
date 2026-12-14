@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sixam_mart_delivery/features/notification/domain/services/courier_notification_text.dart';
 import 'package:sixam_mart_delivery/api/api_client.dart';
 import 'package:sixam_mart_delivery/features/notification/domain/models/notification_model.dart';
 import 'package:sixam_mart_delivery/features/notification/domain/repositories/notification_repository_interface.dart';
@@ -28,17 +29,18 @@ class NotificationRepository implements NotificationRepositoryInterface {
           : payload is Map && payload['data'] is List
               ? List<dynamic>.from(payload['data'] as List)
               : <dynamic>[];
-      notifications.forEach((notification) {
-        NotificationModel notify = NotificationModel.fromJson(notification);
-        notify.title = _localizedNotificationText(
-          notification['data']['title'],
+      for (final row in notifications.whereType<Map<String, dynamic>>()) {
+        final notify = NotificationModel.fromJson(row);
+        final Object? rawData = row['data'];
+        final Map? data = rawData is Map ? rawData : null;
+        notify.title = CourierNotificationText.notification(
+          data?['title']?.toString() ?? notify.title, type: notify.data?.type,
         );
-        notify.description = _localizedNotificationText(
-          notification['data']['description'],
+        notify.description = CourierNotificationText.notification(
+          data?['description']?.toString() ?? notify.description, type: notify.data?.type,
         );
-        notify.imageFullUrl = notification['image_full_url'];
-        notificationList!.add(notify);
-      });
+        notificationList.add(notify);
+      }
     }
     return notificationList;
   }
@@ -64,14 +66,6 @@ class NotificationRepository implements NotificationRepositoryInterface {
 
   String _getUserToken() {
     return sharedPreferences.getString(AppConstants.token) ?? "";
-  }
-
-  String _localizedNotificationText(dynamic value) {
-    final String text = value?.toString().trim() ?? '';
-    if (text.toLowerCase() == 'ready for delivery') {
-      return 'ready_for_delivery'.tr;
-    }
-    return text;
   }
 
   @override

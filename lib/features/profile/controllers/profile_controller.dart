@@ -1,3 +1,4 @@
+import 'package:sixam_mart_delivery/features/notification/domain/services/courier_notification_text.dart';
 import 'dart:async';
 import 'package:sixam_mart_delivery/common/models/response_model.dart';
 import 'package:sixam_mart_delivery/features/auth/controllers/auth_controller.dart';
@@ -108,9 +109,9 @@ class ProfileController extends GetxController implements GetxService {
     if (responseModel.isSuccess) {
       _profileModel = updateUserModel;
       Get.back();
-      showCustomSnackBar(responseModel.message, isError: false);
+      showCustomSnackBar(CourierNotificationText.feedback(responseModel.message), isError: false);
     } else {
-      showCustomSnackBar(responseModel.message, isError: true);
+      showCustomSnackBar(CourierNotificationText.feedback(responseModel.message), isError: true);
     }
     update();
     return responseModel.isSuccess;
@@ -131,14 +132,14 @@ class ProfileController extends GetxController implements GetxService {
     if (responseModel.isSuccess) {
       Get.back();
       _profileModel!.active = _profileModel!.active == 0 ? 1 : 0;
-      showCustomSnackBar(responseModel.message, isError: false);
+      showCustomSnackBar('courier_active_status_updated'.tr, isError: false);
       if (_profileModel!.active == 1) {
         profileServiceInterface.checkPermission(() => startLocationRecord());
       } else {
         stopLocationRecord();
       }
     } else {
-      showCustomSnackBar(responseModel.message, isError: true);
+      showCustomSnackBar(CourierNotificationText.feedback(responseModel.message), isError: true);
     }
     update();
     return responseModel.isSuccess;
@@ -160,14 +161,14 @@ class ProfileController extends GetxController implements GetxService {
     ResponseModel responseModel = await profileServiceInterface.deleteDriver();
     _isLoading = false;
     if (responseModel.isSuccess) {
-      showCustomSnackBar(responseModel.message, isError: false);
+      showCustomSnackBar(CourierNotificationText.feedback(responseModel.message), isError: false);
       Get.find<AuthController>().clearSharedData();
       stopLocationRecord();
       PusherHelper().pusherDisconnectPusher();
       Get.offAllNamed(RouteHelper.getSignInRoute());
     } else {
       Get.back();
-      showCustomSnackBar(responseModel.message, isError: true);
+      showCustomSnackBar(CourierNotificationText.feedback(responseModel.message), isError: true);
     }
   }
 

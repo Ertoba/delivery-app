@@ -1,3 +1,4 @@
+import 'package:sixam_mart_delivery/features/notification/domain/services/courier_notification_text.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -430,7 +431,7 @@ class OrderController extends GetxController implements GetxService {
           _currentOrderList!.add(orderModel);
         }
       } else {
-        showCustomSnackBar(responseModel.message, isError: true);
+        showCustomSnackBar(CourierNotificationText.feedback(responseModel.message), isError: true);
       }
       return responseModel.isSuccess;
     } catch (_) {

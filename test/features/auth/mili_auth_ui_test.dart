@@ -20,6 +20,20 @@ void main() {
   tearDown(() => Get.reset());
 
   for (final locale in ['en', 'ka', 'ru']) {
+    testWidgets('$locale sign-in shows the localized courier brand', (tester) async {
+      await tester.pumpWidget(GetMaterialApp(
+        locale: Locale(locale),
+        home: const Scaffold(
+          body: MiliAuthLayout(logoAsset: Images.brandMark, children: []),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('მილი კურიერი'), locale == 'ka' ? findsOneWidget : findsNothing);
+      expect(find.text('MILI'), locale == 'ka' ? findsNothing : findsOneWidget);
+      if (locale == 'ka') expect(find.text('კურიერი'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       '$locale sign-in stays reachable with keyboard and large text',
       (tester) async {

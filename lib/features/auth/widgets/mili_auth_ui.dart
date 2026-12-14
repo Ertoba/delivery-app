@@ -1,3 +1,4 @@
+import 'package:sixam_mart_delivery/util/app_constants.dart';
 import 'package:sixam_mart_delivery/util/typography.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
@@ -39,6 +40,7 @@ class MiliAuthLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
+    final isGeorgian = Get.locale?.languageCode == 'ka';
     const family = MiliTypography.bodyFamily;
     return Theme(
       data: base.copyWith(textTheme: base.textTheme.apply(fontFamily: family)),
@@ -81,7 +83,7 @@ class MiliAuthLayout extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'MILI',
+                                        isGeorgian ? AppConstants.appName : 'MILI',
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleMedium
@@ -90,13 +92,14 @@ class MiliAuthLayout extends StatelessWidget {
                                               letterSpacing: 1,
                                             ),
                                       ),
-                                      Text(
-                                        'auth_ui_role'.tr,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: authMuted(context),
+                                      if (!isGeorgian)
+                                        Text(
+                                          'auth_ui_role'.tr,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: authMuted(context),
+                                          ),
                                         ),
-                                      ),
                                     ],
                                   ),
                                 ),

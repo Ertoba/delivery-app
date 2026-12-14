@@ -24,7 +24,8 @@ class NotificationModel {
     imageFullUrl = json['image_full_url'];
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];
-    data = json['data'] != null ? Data.fromJson(json['data']) : null;
+    final Object? rawData = json['data'];
+    data = rawData is Map<String, dynamic> ? Data.fromJson(rawData) : null;
   }
 
   Map<String, dynamic> toJson() {
