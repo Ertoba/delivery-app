@@ -22,6 +22,7 @@ class CollectCashPaymentSheet extends StatefulWidget {
   final CashPaymentContentBuilder? contentBuilder;
   final Duration pollDelay;
   final bool statusOnly;
+  final bool showWebContent;
   final void Function(CollectCashPayment, CollectCashPaymentState)? onTerminal;
 
   const CollectCashPaymentSheet({
@@ -33,6 +34,7 @@ class CollectCashPaymentSheet extends StatefulWidget {
     this.contentBuilder,
     this.pollDelay = const Duration(seconds: 1),
     this.statusOnly = false,
+    this.showWebContent = true,
     this.onTerminal,
   });
 
@@ -271,7 +273,9 @@ class _CollectCashPaymentSheetState extends State<CollectCashPaymentSheet>
                         : () => _verify(attempts: 4),
                     child: Text('try_again'.tr),
                   ),
-                if (!widget.statusOnly)
+                // Mount the native platform view only after the sheet reveal.
+                // The Flutter panel and close/verification ownership stay mounted.
+                if (!widget.statusOnly && widget.showWebContent)
                   Expanded(
                     child:
                         widget.contentBuilder?.call(context, _navigation) ??

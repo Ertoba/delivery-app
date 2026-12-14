@@ -10,6 +10,7 @@ import 'package:sixam_mart_delivery/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_delivery/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_delivery/features/my_account/domain/models/collect_cash_payment.dart';
 import 'package:sixam_mart_delivery/features/my_account/widgets/collect_cash_payment_sheet.dart';
+import 'package:sixam_mart_delivery/features/my_account/widgets/cash_payment_entrance.dart';
 
 class PaymentMethodBottomSheetWidget extends StatefulWidget {
   const PaymentMethodBottomSheetWidget({super.key});
@@ -25,6 +26,8 @@ class _PaymentMethodBottomSheetWidgetState
   bool _starting = false;
   String? _error;
   bool _statusOnly = false;
+  final _pickerKey = GlobalKey();
+  double _openingFraction = 0.5;
 
   @override
   void initState() {
@@ -36,19 +39,29 @@ class _PaymentMethodBottomSheetWidgetState
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<MyAccountController>();
-    if (_payment != null) {
-      return CollectCashPaymentSheet(
-        payment: _payment!,
+    final payment = _payment;
+    if (payment != null) {
+      Widget buildCheckout(bool showWebContent) => CollectCashPaymentSheet(
+        payment: payment,
         verify: controller.getCollectCashPaymentStatus,
         cancel: controller.cancelCollectCashPayment,
         refreshAccount: controller.refreshSettledCashPayment,
         statusOnly: _statusOnly,
         onTerminal: controller.finishCashPayment,
+        showWebContent: showWebContent,
+      );
+      if (_statusOnly) return buildCheckout(true);
+
+      return CashPaymentEntrance(
+        key: ValueKey(payment.paymentId),
+        initialHeightFactor: _openingFraction,
+        builder: buildCheckout,
       );
     }
     return PopScope<Object?>(
       canPop: !_starting,
       child: Container(
+        key: _pickerKey,
         padding: const EdgeInsets.only(
           top: Dimensions.paddingSizeSmall,
           left: Dimensions.paddingSizeDefault,
@@ -267,8 +280,14 @@ class _PaymentMethodBottomSheetWidgetState
                               myAccountController.digitalPaymentName!,
                             );
                         if (!mounted) return;
+                        final pickerHeight = _pickerKey.currentContext?.size?.height;
+                        final checkoutHeight = MediaQuery.sizeOf(context).height * 0.8;
                         setState(() {
                           _starting = false;
+                          if (pickerHeight != null && checkoutHeight > 0) {
+                            _openingFraction = (pickerHeight / checkoutHeight)
+                                .clamp(0.25, 0.94).toDouble();
+                          }
                           _payment = result.payment;
                           if (!result.isSuccess) _error = result.message;
                         });
