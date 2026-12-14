@@ -161,56 +161,24 @@ class ChatController extends GetxController implements GetxService {
 
       if (messageModel != null) {
         if (offset == 1) {
-          if (Get.find<ProfileController>().profileModel == null) {
-            await Get.find<ProfileController>().getProfile();
-          }
           _messageModel = messageModel;
-          final profile = Get.find<ProfileController>().profileModel!;
-          final User sender = User(
-            id: profile.id,
-            imageFullUrl: profile.imageFullUrl,
-            fName: profile.fName,
-            lName: profile.lName,
-            phone: profile.phone,
-          );
-          if (notificationBody.adminId != null ||
-              notificationBody.type == 'admin') {
-            User receiver = User(
-              id: 0,
-              fName: Get.find<SplashController>().configModel!.businessName,
-              lName: '',
-              imageFullUrl: Get.find<SplashController>().configModel!.logo,
-              phone: Get.find<SplashController>().configModel!.phone,
-            );
-            _messageModel!.conversation ??= Conversation(
-              sender: sender,
-              receiver: receiver,
-              receiverId: 0,
-              receiverType: 'admin',
-            );
-            _messageModel!.conversation!.receiver = receiver;
-          } else if (_messageModel!.conversation == null && user != null) {
-            _messageModel!.conversation = Conversation(
-              sender: sender,
+          final isAdmin = notificationBody.adminId != null ||
+              notificationBody.type == 'admin';
+          if (messageModel.conversation == null && (isAdmin || user != null)) {
+            final profile = Get.find<ProfileController>().profileModel;
+            messageModel.conversation = Conversation(
+              senderType: 'delivery_man',
+              receiverType: isAdmin ? 'admin' : notificationBody.type,
+              sender: User(
+                imageFullUrl: profile?.imageFullUrl,
+                fName: profile?.fName,
+                lName: profile?.lName,
+                phone: profile?.phone,
+              ),
               receiver: user,
             );
-          } else if (_messageModel!.conversation != null &&
-              _messageModel!.conversation!.receiverType == 'delivery_man') {
-            User? receiver = _messageModel!.conversation!.receiver;
-            _messageModel!.conversation!.receiver =
-                _messageModel!.conversation!.sender;
-            _messageModel!.conversation!.sender = receiver;
-          } else if (_messageModel!.conversation != null &&
-              _messageModel!.conversation!.receiverType == 'admin') {
-            User? receiver = User(
-              id: 0,
-              fName: Get.find<SplashController>().configModel!.businessName,
-              lName: '',
-              imageFullUrl: Get.find<SplashController>().configModel!.logo,
-              phone: Get.find<SplashController>().configModel!.phone,
-            );
-            _messageModel!.conversation!.receiver = receiver;
           }
+          _applyAdminDisplay(messageModel.conversation);
           _hasMessageLoadError = _messageModel!.conversation == null;
         } else if (_messageModel != null) {
           _messageModel!.totalSize = messageModel.totalSize;
@@ -235,6 +203,7 @@ class ChatController extends GetxController implements GetxService {
     required int? conversationId,
     bool fromFaq = false,
   }) async {
+    if (_isLoading) return false;
     bool isSuccess = false;
     _isLoading = true;
     update();
@@ -282,30 +251,36 @@ class ChatController extends GetxController implements GetxService {
         _isSendButtonActive = false;
         _messageModel = messageModel;
 
-        if (_messageModel!.conversation != null &&
-            _messageModel!.conversation!.receiverType == 'delivery_man') {
-          User? receiver = _messageModel!.conversation!.receiver;
-          _messageModel!.conversation!.receiver =
-              _messageModel!.conversation!.sender;
-          _messageModel!.conversation!.sender = receiver;
-        } else if (_messageModel!.conversation != null &&
-            _messageModel!.conversation!.receiverType == 'admin') {
-          User? receiver = User(
-            id: 0,
-            fName: Get.find<SplashController>().configModel!.businessName,
-            lName: '',
-            imageFullUrl: Get.find<SplashController>().configModel!.logo,
-            phone: Get.find<SplashController>().configModel!.phone,
-          );
-          _messageModel!.conversation!.receiver = receiver;
-        }
+        _applyAdminDisplay(messageModel.conversation);
         isSuccess = true;
       }
+    } catch (_) {
+      return false;
     } finally {
       _isLoading = false;
       update();
     }
     return isSuccess;
+  }
+
+  void _applyAdminDisplay(Conversation? conversation) {
+    if (conversation == null ||
+        (conversation.senderType != 'admin' && conversation.receiverType != 'admin')) return;
+    final config = Get.find<SplashController>().configModel;
+    final User? original = conversation.senderType == 'admin'
+        ? conversation.sender : conversation.receiver;
+    final operator = User(
+      id: original?.id ?? 0,
+      fName: config?.businessName ?? original?.fName,
+      lName: '',
+      imageFullUrl: config?.logo ?? original?.imageFullUrl,
+      phone: config?.phone ?? original?.phone,
+    );
+    if (conversation.senderType == 'admin') {
+      conversation.sender = operator;
+    } else {
+      conversation.receiver = operator;
+    }
   }
 
   void pickImage(bool isRemove) async {

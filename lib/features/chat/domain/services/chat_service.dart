@@ -67,7 +67,8 @@ class ChatService implements ChatServiceInterface {
   ) async {
     MessageModel? messageModel;
     if (notificationBody.customerId != null ||
-        notificationBody.type == AppConstants.user) {
+        (notificationBody.type == AppConstants.user ||
+            notificationBody.type == AppConstants.customer)) {
       messageModel = await getMessages(
         offset,
         notificationBody.customerId,
@@ -82,8 +83,8 @@ class ChatService implements ChatServiceInterface {
         AppConstants.vendor,
         conversationID,
       );
-    } else if (notificationBody.adminId != null) {
-      messageModel = await getMessages(offset, null, AppConstants.admin, null);
+    } else if (notificationBody.adminId != null || notificationBody.type == AppConstants.admin) {
+      messageModel = await getMessages(offset, null, AppConstants.admin, conversationID);
     }
     return messageModel;
   }
@@ -107,7 +108,8 @@ class ChatService implements ChatServiceInterface {
     MessageModel? messageModel;
     if (notificationBody != null &&
         (notificationBody.customerId != null ||
-            notificationBody.type == AppConstants.user)) {
+            (notificationBody.type == AppConstants.user ||
+            notificationBody.type == AppConstants.customer))) {
       messageModel = await sendMessage(
         message,
         chatImage,
@@ -131,7 +133,7 @@ class ChatService implements ChatServiceInterface {
       messageModel = await sendMessage(
         message,
         chatImage,
-        null,
+        conversationId,
         notificationBody.adminId ?? 0,
         AppConstants.admin,
       );

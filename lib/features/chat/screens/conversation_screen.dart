@@ -204,17 +204,10 @@ class _ConversationScreenState extends State<ConversationScreen> with TickerProv
 
             Conversation conversation = conversation0!.conversations![index];
 
-            User? user;
-            String? type;
-            if(conversation.senderType == AppConstants.deliveryMan) {
-              user = conversation.receiver;
-              type = conversation.receiverType;
-            } else {
-              user = conversation.sender;
-              type = conversation.senderType;
-            }
+            final User? user = conversation.counterparty;
+            final String? type = conversation.counterpartyType;
 
-            bool unSeen = conversation.lastMessage?.isSeen == 0 && conversation.unreadMessageCount! > 0 && conversation.lastMessage!.senderId != user?.id;
+            bool unSeen = conversation.lastMessage?.isSeen == 0 && (conversation.unreadMessageCount ?? 0) > 0 && conversation.lastMessage?.senderId != user?.id;
 
             return Container(
               margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
@@ -228,7 +221,8 @@ class _ConversationScreenState extends State<ConversationScreen> with TickerProv
                   if(user != null) {
                     Get.toNamed(RouteHelper.getChatRoute(
                       notificationBody: NotificationBodyModel(
-                        type: conversation.senderType,
+                        type: type,
+                        adminId: type == AppConstants.admin ? 0 : null,
                         notificationType: NotificationType.message,
                         customerId: type == AppConstants.customer ? user.userId : null,
                         vendorId: type == AppConstants.vendor ? user.vendorId : null,
@@ -236,7 +230,7 @@ class _ConversationScreenState extends State<ConversationScreen> with TickerProv
                       conversationId: conversation.id,
                     ))!.then((value) => Get.find<ChatController>().getConversationList(1, type: chatController.type));
                   } else {
-                    showCustomSnackBar('${'sorry_cannot_view_this_conversation'.tr} ${type!.tr} ${'may_have_been_removed_from'.tr} ${AppConstants.appName}');
+                    showCustomSnackBar('${'sorry_cannot_view_this_conversation'.tr} ${(type ?? 'customer').tr} ${'may_have_been_removed_from'.tr} ${AppConstants.appName}');
                   }
                 },
                 highlightColor: Theme.of(context).colorScheme.surface.withValues(alpha: 0.1),
@@ -257,7 +251,7 @@ class _ConversationScreenState extends State<ConversationScreen> with TickerProv
                         user != null ? Text(
                           '${user.fName} ${user.lName}',
                           style: robotoMedium,
-                        ) : Text('${type!.tr} ${'deleted'.tr}', style: robotoMedium),
+                        ) : Text('${(type ?? 'customer').tr} ${'deleted'.tr}', style: robotoMedium),
 
                         Align(
                           alignment: Alignment.centerRight,
@@ -272,17 +266,17 @@ class _ConversationScreenState extends State<ConversationScreen> with TickerProv
                       Row(children: [
                         user != null ? Expanded(
                           child: Text(
-                            conversation.lastMessage!.message ?? 'attachment_sent'.tr,
+                            conversation.lastMessage?.message ?? 'attachment_sent'.tr,
                             style: robotoRegular.copyWith(
                                 fontSize: Dimensions.fontSizeSmall,
-                                color: (conversation.unreadMessageCount! > 0) ? Theme.of(context).textTheme.bodyLarge?.color : Theme.of(context).disabledColor
+                                color: ((conversation.unreadMessageCount ?? 0) > 0) ? Theme.of(context).textTheme.bodyLarge?.color : Theme.of(context).disabledColor
                             ),
                             maxLines: 1, overflow: TextOverflow.ellipsis,
                           ),
                         ) : const SizedBox(),
                         const SizedBox(width: Dimensions.paddingSizeDefault),
 
-                        (conversation.unreadMessageCount! > 0 && conversation.lastMessage!.senderId == user?.id) ? Container(
+                        ((conversation.unreadMessageCount ?? 0) > 0 && conversation.lastMessage?.senderId == user?.id) ? Container(
                           padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
                           decoration: BoxDecoration(color: Theme.of(context).primaryColor, shape: BoxShape.circle),
                           child: Text(

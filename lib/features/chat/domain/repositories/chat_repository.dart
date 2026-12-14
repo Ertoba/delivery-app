@@ -92,8 +92,12 @@ class ChatRepository implements ChatRepositoryInterface {
       fields,
       file,
     );
-    if (response.statusCode == 200) {
-      messageModel = MessageModel.fromJson(response.body);
+    if (ApiClient.isSuccessCode(response.statusCode) &&
+        response.body is Map<String, dynamic>) {
+      final parsed = MessageModel.fromJson(response.body);
+      if (parsed.conversation != null && parsed.messages != null) {
+        messageModel = parsed;
+      }
     }
     return messageModel;
   }

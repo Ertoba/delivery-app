@@ -73,6 +73,36 @@ class Conversation {
     this.lastMessage,
   });
 
+  // Sender/receiver describe how the thread was created, not who's viewing it.
+  bool _isCourier(String? role, User? party) =>
+      const {'delivery_man', 'deliveryman'}.contains(role) ||
+      party?.deliveryManId != null;
+
+  bool? get _courierIsSender {
+    final senderIsCourier = _isCourier(senderType, sender);
+    final receiverIsCourier = _isCourier(receiverType, receiver);
+    if (senderIsCourier == receiverIsCourier) return null;
+    return senderIsCourier;
+  }
+
+  User? get courier => switch (_courierIsSender) {
+    true => sender,
+    false => receiver,
+    null => null,
+  };
+
+  User? get counterparty => switch (_courierIsSender) {
+    true => receiver,
+    false => sender,
+    null => null,
+  };
+
+  String? get counterpartyType => switch (_courierIsSender) {
+    true => receiverType,
+    false => senderType,
+    null => null,
+  };
+
   Conversation.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     senderId = json['sender_id'];

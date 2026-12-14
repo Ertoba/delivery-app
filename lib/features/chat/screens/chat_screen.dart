@@ -82,8 +82,12 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     return GetBuilder<ChatController>(
       builder: (chatController) {
-        final User? receiver =
-            chatController.messageModel?.conversation?.receiver ?? widget.user;
+        final conversation = chatController.messageModel?.conversation;
+        final User? counterpart = conversation?.counterparty ?? widget.user;
+        final String counterpartName = [counterpart?.fName, counterpart?.lName]
+            .whereType<String>().join(' ').trim();
+        final String counterpartRole = conversation?.counterpartyType ??
+            widget.notificationBody?.type ?? AppConstants.customer;
 
         // String? baseUrl = '';
         // if(widget.notificationBody!.customerId != null || (widget.notificationBody!.conversationId != null && widget.notificationBody!.type == 'user')) {
@@ -136,34 +140,37 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                     child: ClipOval(
                       child: CustomImageWidget(
-                        image: receiver?.imageFullUrl ?? '',
+                        image: counterpart?.imageFullUrl ?? '',
                         fit: BoxFit.cover,
                         height: 40,
                         width: 40,
                       ),
                     ),
                   ),
-                  Column(
+                  const SizedBox(width: 8),
+                  Expanded(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        receiver != null
-                            ? '${receiver.fName ?? ''} ${receiver.lName ?? ''}'
-                                  .trim()
-                            : 'receiver_name'.tr,
+                        counterpartName.isNotEmpty
+                            ? counterpartName
+                            : (counterpartRole == AppConstants.vendor ? 'store' :
+                               counterpartRole == AppConstants.admin ? 'admin' : 'customer').tr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: robotoMedium.copyWith(
                           fontSize: Dimensions.fontSizeLarge,
                         ),
                       ),
                       Text(
-                        receiver?.phone ?? '',
+                        counterpart?.phone ?? '',
                         style: robotoRegular.copyWith(
                           fontSize: Dimensions.fontSizeSmall,
                           color: Theme.of(context).disabledColor,
                         ),
                       ),
                     ],
-                  ),
+                  )),
                 ],
               ),
               backgroundColor: Theme.of(context).cardColor,
@@ -461,31 +468,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                                                       messageIndex +
                                                                           1,
                                                                     ),
-                                                          user: chatController
-                                                              .messageModel!
-                                                              .conversation!
-                                                              .receiver,
-                                                          sender: chatController
-                                                              .messageModel!
-                                                              .conversation!
-                                                              .sender,
-                                                          userType:
-                                                              widget
-                                                                      .notificationBody!
-                                                                      .adminId !=
-                                                                  null
-                                                              ? AppConstants
-                                                                    .admin
-                                                              : widget.notificationBody!.customerId !=
-                                                                        null ||
-                                                                    (widget.notificationBody!.conversationId !=
-                                                                            null &&
-                                                                        widget.notificationBody!.type ==
-                                                                            'user')
-                                                              ? AppConstants
-                                                                    .user
-                                                              : AppConstants
-                                                                    .vendor,
+                                                          user: counterpart,
+                                                          sender: conversation?.courier,
+                                                          userType: counterpartRole,
                                                         );
                                                       },
                                                     ),
@@ -1495,11 +1480,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                                                             conversationId:
                                                                                 widget.conversationId,
                                                                           )
-                                                                          .then((
-                                                                            success,
-                                                                          ) {
-                                                                            _inputMessageController.clear();
+                                                                          .then((success) {
+                                                                            if (!mounted) return;
                                                                             if (success) {
+                                                                              _inputMessageController.clear();
                                                                               WidgetsBinding.instance.addPostFrameCallback(
                                                                                 (
                                                                                   _,
@@ -1515,22 +1499,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                                                                   }
                                                                                 },
                                                                               );
-                                                                              Future.delayed(
-                                                                                const Duration(
-                                                                                  seconds: 2,
-                                                                                ),
-                                                                                () {
-                                                                                  if (widget.notificationBody !=
-                                                                                      null) {
-                                                                                    chatController.getMessages(
-                                                                                      1,
-                                                                                      widget.notificationBody!,
-                                                                                      widget.user,
-                                                                                      widget.conversationId,
-                                                                                    );
-                                                                                  }
-                                                                                },
-                                                                              );
+                                                                            } else {
+                                                                              showCustomSnackBar('chat_send_not_confirmed'.tr);
                                                                             }
                                                                           });
                                                                     }
