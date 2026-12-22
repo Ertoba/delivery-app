@@ -32,14 +32,17 @@ class NotificationController extends GetxController implements GetxService {
   }
 
   Future<bool> sendDeliveredNotification(int? orderID) async {
+    if (orderID == null) return false;
     _hideNotificationButton = true;
     update();
-    bool isSuccess = await notificationServiceInterface.sendDeliveredNotification(orderID);
-    bool success;
-    isSuccess ? success = true : success = false;
-    _hideNotificationButton = false;
-    update();
-    return success;
+    try {
+      return await notificationServiceInterface.sendDeliveredNotification(orderID);
+    } on Exception {
+      return false;
+    } finally {
+      _hideNotificationButton = false;
+      update();
+    }
   }
 
   void saveSeenNotificationCount(int count) {

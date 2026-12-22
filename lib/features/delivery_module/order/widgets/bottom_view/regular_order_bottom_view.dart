@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:sixam_mart_delivery/common/widgets/slider_button_widget.dart';
 import 'package:sixam_mart_delivery/features/language/controllers/language_controller.dart';
-import 'package:sixam_mart_delivery/features/notification/controllers/notification_controller.dart';
 import 'package:sixam_mart_delivery/features/delivery_module/order/controllers/order_controller.dart';
 import 'package:sixam_mart_delivery/features/delivery_module/order/widgets/bottom_view/delivery_confirmation_section.dart';
 import 'package:sixam_mart_delivery/features/profile/controllers/profile_controller.dart';
@@ -339,8 +338,6 @@ class RegularOrderBottomView extends StatelessWidget {
     final partialPay = order.paymentMethod == 'partial_payment';
 
     if (orderVerificationActive) {
-      Get.find<NotificationController>().sendDeliveredNotification(order.id);
-
       Get.bottomSheet(
         VerifyDeliverySheetWidget(
           currentOrderModel: order,
@@ -350,7 +347,7 @@ class RegularOrderBottomView extends StatelessWidget {
         ),
         isScrollControlled: true,
       ).then((isSuccess) {
-        if (isSuccess && (cod || (partialPay && order.payments![1].paymentMethod == 'cash_on_delivery'))) {
+        if (isSuccess == true && (cod || (partialPay && order.payments![1].paymentMethod == 'cash_on_delivery'))) {
           Future.delayed(const Duration(milliseconds: 500), () {
             Get.bottomSheet(
               CollectMoneyDeliverySheetWidget(

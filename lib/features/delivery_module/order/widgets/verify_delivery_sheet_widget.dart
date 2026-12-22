@@ -5,6 +5,7 @@ import 'package:sixam_mart_delivery/features/delivery_module/order/domain/models
 import 'package:sixam_mart_delivery/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_delivery/helper/price_converter_helper.dart';
 import 'package:sixam_mart_delivery/helper/route_helper.dart';
+import 'package:sixam_mart_delivery/util/app_constants.dart';
 import 'package:sixam_mart_delivery/util/dimensions.dart';
 import 'package:sixam_mart_delivery/util/images.dart';
 import 'package:sixam_mart_delivery/util/styles.dart';
@@ -32,6 +33,8 @@ class _VerifyDeliverySheetWidgetState extends State<VerifyDeliverySheetWidget> {
 
   Timer? _timer;
   int _seconds = 0;
+  bool _sending = false;
+  bool _sendFailed = false;
 
   @override
   void initState() {
@@ -39,24 +42,39 @@ class _VerifyDeliverySheetWidgetState extends State<VerifyDeliverySheetWidget> {
     if(widget.isSetOtp!) {
       Get.find<OrderController>().setOtp('');
     }
+    // Both delivery buttons and parcel handover open this sheet. The cash
+    // collection step reuses it without verification and must not send again.
+    if (widget.verify == true && widget.currentOrderModel.orderStatus == AppConstants.pickedUp) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _requestCode();
+      });
+    }
   }
 
   @override
   void dispose() {
-    super.dispose();
-
     _timer?.cancel();
+    super.dispose();
   }
 
-  void _startTimer() {
-    _seconds = 60;
+  Future<void> _requestCode() async {
+    if (_sending || _seconds > 0) return;
+    setState(() {
+      _sending = true;
+      _sendFailed = false;
+    });
+    final sent = await Get.find<NotificationController>()
+        .sendDeliveredNotification(widget.currentOrderModel.id);
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _sendFailed = !sent;
+      if (sent) _seconds = 60;
+    });
+    if (!sent) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      _seconds = _seconds - 1;
-      if(_seconds == 0) {
-        timer.cancel();
-        _timer?.cancel();
-      }
-      setState(() {});
+      setState(() => _seconds--);
+      if (_seconds == 0) timer.cancel();
     });
   }
 
@@ -176,18 +194,18 @@ class _VerifyDeliverySheetWidgetState extends State<VerifyDeliverySheetWidget> {
 
             widget.verify! ? Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Expanded(child: Text(
-                'did_not_receive_user_notification'.tr,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: robotoRegular.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeSmall),
+                (_sendFailed ? 'delivery_code_send_failed' : 'did_not_receive_user_notification').tr,
+                style: robotoRegular.copyWith(
+                  color: _sendFailed ? Theme.of(context).colorScheme.error : Theme.of(context).hintColor,
+                  fontSize: Dimensions.fontSizeSmall,
+                ),
               )),
               const SizedBox(width: Dimensions.paddingSizeSmall),
 
-              Get.find<NotificationController>().hideNotificationButton ? const SizedBox() : InkWell(
-                onTap: _seconds < 1 ? () {
-                  Get.find<NotificationController>().sendDeliveredNotification(widget.currentOrderModel.id);
-                  _startTimer();
-                } : null,
+              _sending ? const SizedBox.square(
+                dimension: 18, child: CircularProgressIndicator(strokeWidth: 2),
+              ) : InkWell(
+                onTap: _seconds == 0 ? _requestCode : null,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 150),
                   child: FittedBox(
