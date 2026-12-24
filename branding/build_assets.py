@@ -155,14 +155,19 @@ def build_icons(mark, android_only=False):
                 width, height = existing.size
             if width != height:
                 raise ValueError(f"Non-square iOS app icon: {path}")
-            # App Store icon bitmaps are flat white and have no alpha channel.
-            save(icon_image(master, width, rgb=True), path)
+            # Use the approved Mili 28C iOS master, without an alpha channel.
+            save(ios_icon_image(width), path)
 
     for name, size in (("favicon.png", 48), ("icons/Icon-192.png", 192),
                        ("icons/Icon-512.png", 512)):
         path = ROOT / "web" / name
         if path.exists():
             save(icon_image(master, size, rgb=True), path)
+
+
+def ios_icon_image(size):
+    with Image.open(ROOT / "branding/ios-icon-28c.png") as source:
+        return source.convert("RGB").resize((size, size), RESAMPLE)
 
 
 def build_in_app_assets(mark):

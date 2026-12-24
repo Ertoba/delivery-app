@@ -92,13 +92,15 @@ class LauncherBrandingTest(unittest.TestCase):
 
     def test_ios_icons_are_flat_square_rgb_and_reproducible(self):
         icons = branding.ROOT / "ios/Runner/Assets.xcassets/AppIcon.appiconset"
+        self.assertEqual(hashlib.sha256((branding.ROOT / "branding/ios-icon-28c.png").read_bytes()).hexdigest(), "17e49a7b1683be579d76ca7ccf14b535757e96bda944c9280ff23de60ff05a9d")
+        self.assertTrue(list(icons.glob("*.png")))
         for path in icons.glob("*.png"):
             with Image.open(path) as actual:
                 self.assertEqual(actual.width, actual.height, path.name)
                 self.assertEqual(actual.mode, "RGB", path.name)
                 self.assertEqual(
                     actual.tobytes(),
-                    branding.icon_image(self.master, actual.width, rgb=True).tobytes(),
+                    branding.ios_icon_image(actual.width).tobytes(),
                     path.name,
                 )
 
