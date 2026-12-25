@@ -72,7 +72,11 @@ class _OrderLocationScreenState extends State<OrderLocationScreen> {
   void setMarker(OrderModel orderModel, bool parcel) async {
     try {
       Uint8List destinationImageData = await convertAssetToUnit8List(Images.customerMarker, width: 100);
-      Uint8List pickupImageData = await convertAssetToUnit8List(orderPickupMarkerAsset(orderModel.moduleType, parcel: parcel), width: parcel ? 70 : 100);
+      final pickupKind = orderPickupMarkerKind(orderModel.moduleType, parcel: parcel);
+      final pickupAsset = orderPickupMarkerRasterAsset(pickupKind);
+      Uint8List pickupImageData = pickupAsset != null
+          ? await convertAssetToUnit8List(pickupAsset, width: parcel ? 70 : 100)
+          : await renderOrderPickupMarker(pickupKind);
       Uint8List deliveryBoyImageData = await convertAssetToUnit8List(Images.yourMarker, width: 100);
 
       LatLngBounds? bounds;
