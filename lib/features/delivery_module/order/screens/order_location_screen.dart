@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:sixam_mart_delivery/features/delivery_module/order/controllers/order_controller.dart';
 import 'package:sixam_mart_delivery/features/delivery_module/order/domain/models/order_model.dart';
+import 'package:sixam_mart_delivery/features/delivery_module/order/helper/order_location_marker.dart';
 import 'package:sixam_mart_delivery/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_delivery/util/dimensions.dart';
 import 'package:sixam_mart_delivery/util/images.dart';
@@ -71,7 +72,7 @@ class _OrderLocationScreenState extends State<OrderLocationScreen> {
   void setMarker(OrderModel orderModel, bool parcel) async {
     try {
       Uint8List destinationImageData = await convertAssetToUnit8List(Images.customerMarker, width: 100);
-      Uint8List restaurantImageData = await convertAssetToUnit8List(parcel ? Images.userMarker : Images.restaurantMarker, width: parcel ? 70 : 100);
+      Uint8List pickupImageData = await convertAssetToUnit8List(orderPickupMarkerAsset(orderModel.moduleType, parcel: parcel), width: parcel ? 70 : 100);
       Uint8List deliveryBoyImageData = await convertAssetToUnit8List(Images.yourMarker, width: 100);
 
       LatLngBounds? bounds;
@@ -147,7 +148,7 @@ class _OrderLocationScreenState extends State<OrderLocationScreen> {
               title: 'Receiver',
               snippet: orderModel.receiverDetails?.address,
             ),
-            icon: BitmapDescriptor.bytes(restaurantImageData, height: 40, width: 40),
+            icon: BitmapDescriptor.bytes(pickupImageData, height: 40, width: 40),
           ));
         }
 
@@ -160,7 +161,7 @@ class _OrderLocationScreenState extends State<OrderLocationScreen> {
               title: orderModel.storeName,
               snippet: orderModel.storeAddress,
             ),
-            icon: BitmapDescriptor.bytes(restaurantImageData, height: 40, width: 40),
+            icon: BitmapDescriptor.bytes(pickupImageData, height: 40, width: 40),
           ));
         }
 
