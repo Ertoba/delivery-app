@@ -17,6 +17,8 @@ class LauncherBrandingTest(unittest.TestCase):
         cls.mark = branding.master_logo()
         cls.config = branding.icon_config()
         cls.master = branding.adaptive_master(cls.mark, cls.config["caption"])
+    def test_curated_brand_mark_hash(self):
+        self.assertEqual(hashlib.sha256((branding.ROOT / 'assets/image/brand_mark.png').read_bytes()).hexdigest(), '8d8389571cba87fb3fde2f66f7c37c1cc2670c88bc4d510a20e515501258888e')
 
     def test_caption_layout_does_not_depend_on_optional_raqm(self):
         with patch.object(branding.ImageFont, 'truetype', wraps=branding.ImageFont.truetype) as loader:

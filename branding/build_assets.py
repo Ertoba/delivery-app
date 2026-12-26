@@ -172,8 +172,9 @@ def ios_icon_image(size):
 
 def build_in_app_assets(mark):
     image_dir = ROOT / "assets/image"
+    # brand_mark.png is provided directly by the 28C kit.
     dimensions = {"logo.png": (640, 320), "auth_logo.png": (640, 320),
-                  "header_logo.png": (512, 256), "brand_mark.png": (512, 512),
+                  "header_logo.png": (512, 256),
                   "logo_icon.png": (512, 512)}
     for name, size in dimensions.items():
         path = image_dir / name
