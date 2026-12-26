@@ -1,34 +1,17 @@
-# MILI launcher identity
+# MILI 28C branding assets
 
-Android launcher assets use the existing [MILI vector](./mili-mark.svg),
-with green #009956, a flat white background,
-geometry and bundled [Noto Sans Georgian SemiBold](../assets/font/noto/NotoSansGeorgian-SemiBold.ttf).
-Only [icon-config.json](./icon-config.json) changes the caption: none for
-Customer, `ვენდორი` for Vendor and `კურიერი` for Courier.
+The Android launcher resources are curated exports from the 28C kit's 06-Android/res directory. The iOS icons use the approved 28C master. assets/image/brand_mark.png is the approved kit mark.
 
-The logo occupies 46% of Android's 108dp adaptive layer (69% of the 72dp visible
-viewport). Its centre is always at x=50%, y=47%; adding a caption never scales
-or shifts it. Captions use 7.3%-of-layer font size in the reserved lower area.
-All visible content fits the central 66dp guaranteed-safe circle. Legacy,
-round and generated web icons use the same viewport crop. iOS icons are resized
-from [ios-icon-28c.png](./ios-icon-28c.png) as RGB. Android foregrounds stay transparent.
+branding/assets-28c.zip snapshots the checked-in icon and supporting assets. build_assets.py restores those exports; it does not redraw artwork or read icon-config.json.
 
-Run from the repository root with Python 3 and pinned Pillow:
+Restore overwrites matching files. Review or back up local changes before running it from the repository root with Python 3:
 
-```sh
-python -m pip install -r branding/requirements.txt
-python branding/build_assets.py --icons-only
-python branding/test_branding.py
-```
-Note: --icons-only still writes legacy web launcher icons and overwrites the new web branding.
+    python branding/build_assets.py
+    python branding/build_assets.py --icons-only
+    python branding/build_assets.py --android-only
 
-Canonical previews are [launcher-icon.png](./launcher-icon.png) and
-[launcher-foreground.png](./launcher-foreground.png). The icon-only command does
-not touch in-app logos or splash assets. The existing default command still
-regenerates aspect-preserving in-app and launch images; it never stretches the
-vector. No AI-generated artwork, replacement mark or private license source is
-used.
+The default restores all archived entries. --icons-only restores the icons group; --android-only restores only Android icon resources. The curated in-app brand mark is not regenerated.
 
-The brand GitHub workflow validates committed icon assets with read-only
-permissions. It never auto-commits generated logos or moves main during a
-release build. Use the existing `--android-only` option for Android-only updates.
+Run python branding/test_branding.py to validate the snapshot, Android kit digest, iOS icon dimensions and restore filters. Tests use temporary directories for restore checks.
+
+When updating artwork, update the relevant exports and snapshot together, then run the tests. The GitHub workflow validates assets with read-only permissions; it does not auto-commit or move main.

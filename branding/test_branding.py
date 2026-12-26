@@ -1,111 +1,69 @@
-#!/usr/bin/env python3
-"""Focused deterministic launcher-identity checks; no Flutter build needed."""
+import json
+import struct
+# Deterministic checks for the curated 28C branding exports.
 import hashlib
+import tempfile
 import unittest
-from unittest.mock import patch
-import xml.etree.ElementTree as ET
 from pathlib import Path
-
-from PIL import Image, ImageChops, ImageDraw
-
+from unittest.mock import patch
+from zipfile import ZipFile
 import build_assets as branding
+def canonical(name, data): return data.replace(b"\r\n", b"\n") if name.endswith((".xml", ".json", ".svg")) else data
 
-
-class LauncherBrandingTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.mark = branding.master_logo()
-        cls.config = branding.icon_config()
-        cls.master = branding.adaptive_master(cls.mark, cls.config["caption"])
-    def test_curated_brand_mark_hash(self):
-        self.assertEqual(hashlib.sha256((branding.ROOT / 'assets/image/brand_mark.png').read_bytes()).hexdigest(), '8d8389571cba87fb3fde2f66f7c37c1cc2670c88bc4d510a20e515501258888e')
-
-    def test_caption_layout_does_not_depend_on_optional_raqm(self):
-        with patch.object(branding.ImageFont, 'truetype', wraps=branding.ImageFont.truetype) as loader:
-            branding.adaptive_master(self.mark, '\u10d9\u10e3\u10e0\u10d8\u10d4\u10e0\u10d8')
-        self.assertEqual(loader.call_args.kwargs['layout_engine'], branding.ImageFont.Layout.BASIC)
-
-    def test_original_mili_mark_and_georgian_font_are_unchanged(self):
-        self.assertEqual(
-            hashlib.sha256(branding.SVG.read_bytes()).hexdigest(),
-            "c36de3a4a86b9be5f8d7b596c317447073447814454920543a958bc8a8906917",
-        )
-        self.assertEqual(
-            hashlib.sha256(branding.FONT.read_bytes()).hexdigest(),
-            "3733a66d89a3db010b1c889f170fe888c1b35042d19c73e64b74b51ef97f1346",
-        )
-
-    def test_role_caption_does_not_resize_or_shift_green_mark(self):
-        plain = branding.adaptive_master(self.mark, "")
-        until_caption = round(branding.MASTER_SIZE * branding.CAPTION_TOP)
-        self.assertEqual(
-            self.master.crop((0, 0, branding.MASTER_SIZE, until_caption)).tobytes(),
-            plain.crop((0, 0, branding.MASTER_SIZE, until_caption)).tobytes(),
-        )
-        caption_area = self.master.crop(
-            (0, until_caption, branding.MASTER_SIZE, branding.MASTER_SIZE)
-        )
-        self.assertEqual(bool(caption_area.getbbox()), bool(self.config["caption"]))
-
-    def test_complete_artwork_fits_guaranteed_android_safe_circle(self):
-        size = branding.MASTER_SIZE
-        radius = size * 66 / 108 / 2
-        safe = Image.new("L", (size, size), 0)
-        ImageDraw.Draw(safe).ellipse(
-            (size / 2 - radius, size / 2 - radius,
-             size / 2 + radius, size / 2 + radius), fill=255,
-        )
-        outside = ImageChops.subtract(self.master.getchannel("A"), safe)
-        self.assertIsNone(outside.getbbox(), "Logo or Georgian role would be clipped")
-
-    def test_canonical_icons_are_reproducible(self):
-        for name, expected in (
-            ("launcher-icon.png", branding.icon_image(self.master, 1024, rgb=True)),
-            ("launcher-foreground.png", branding.icon_image(self.master, 432, adaptive=True)),
-        ):
-            with Image.open(branding.ROOT / "branding" / name) as actual:
-                self.assertEqual(actual.mode, expected.mode)
-                self.assertEqual(actual.tobytes(), expected.tobytes(), name)
-
-    def test_every_android_density_uses_identical_geometry(self):
-        base = branding.ROOT / "android/app/src/main/res"
-        for density, size in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96),
-                              ("xxhdpi", 144), ("xxxhdpi", 192)):
-            for name, expected in (
-                ("ic_launcher.png", branding.icon_image(self.master, size)),
-                ("ic_launcher_round.png", branding.icon_image(self.master, size, round_icon=True)),
-                ("ic_launcher_foreground.png",
-                 branding.icon_image(self.master, round(size * 2.25), adaptive=True)),
-            ):
-                with Image.open(base / f"mipmap-{density}" / name) as actual:
-                    self.assertEqual(actual.tobytes(), expected.tobytes(), f"{density}/{name}")
-
-    def test_adaptive_xml_and_round_manifest_are_present(self):
-        base = branding.ROOT / "android/app/src/main"
-        ns = "{http://schemas.android.com/apk/res/android}"
-        app = ET.parse(base / "AndroidManifest.xml").find("application")
-        self.assertEqual(app.attrib[ns + "icon"], "@mipmap/ic_launcher")
-        self.assertEqual(app.attrib[ns + "roundIcon"], "@mipmap/ic_launcher_round")
-        for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-            root = ET.parse(base / "res/mipmap-anydpi-v26" / name).getroot()
-            self.assertEqual(root.tag, "adaptive-icon")
-            self.assertEqual(root.find("foreground").attrib[ns + "drawable"],
-                             "@mipmap/ic_launcher_foreground")
-
-    def test_ios_icons_are_flat_square_rgb_and_reproducible(self):
-        icons = branding.ROOT / "ios/Runner/Assets.xcassets/AppIcon.appiconset"
+class BrandingTest(unittest.TestCase):
+    def test_approved_sources(self):
+        self.assertEqual(hashlib.sha256((branding.ROOT / "branding/mili-mark.svg").read_bytes()).hexdigest(), "b57ab6728beaf127200cfa35982a76de811fbddb68253ab164d5ac0fa91608c3")
         self.assertEqual(hashlib.sha256((branding.ROOT / "branding/ios-icon-28c.png").read_bytes()).hexdigest(), "17e49a7b1683be579d76ca7ccf14b535757e96bda944c9280ff23de60ff05a9d")
-        self.assertTrue(list(icons.glob("*.png")))
-        for path in icons.glob("*.png"):
-            with Image.open(path) as actual:
-                self.assertEqual(actual.width, actual.height, path.name)
-                self.assertEqual(actual.mode, "RGB", path.name)
-                self.assertEqual(
-                    actual.tobytes(),
-                    branding.ios_icon_image(actual.width).tobytes(),
-                    path.name,
-                )
+        self.assertEqual(hashlib.sha256((branding.ROOT / "assets/image/brand_mark.png").read_bytes()).hexdigest(), "8d8389571cba87fb3fde2f66f7c37c1cc2670c88bc4d510a20e515501258888e")
 
+    def test_ios_manifest_dimensions(self):
+        icons = branding.ROOT / "ios/Runner/Assets.xcassets/AppIcon.appiconset"
+        images = [x for x in json.loads((icons / "Contents.json").read_text(encoding="utf-8"))["images"] if "filename" in x]
+        self.assertEqual(len(images), 19)
+        for x in images:
+            png = (icons / x["filename"]).read_bytes()
+            self.assertEqual(png[:8], bytes([137, 80, 78, 71, 13, 10, 26, 10]))
+            size = round(float(x["size"].split("x")[0]) * int(x["scale"][:-1]))
+            self.assertEqual(struct.unpack(">IIBB", png[16:26]), (size, size, 8, 2), x["filename"])
+
+    def test_archive_matches_checkout(self):
+        with ZipFile(branding.ARCHIVE) as archive:
+            self.assertIsNone(archive.testzip())
+            names = archive.namelist()
+            self.assertEqual(len(names), 62)
+            self.assertEqual(len(names), len(set(names)))
+            for name in names:
+                self.assertEqual(canonical(name, archive.read(name)), canonical(name, (branding.ROOT / name.split("/", 1)[1]).read_bytes()), name)
+            android = sorted(n for n in names if n.startswith("icons/android/"))
+            self.assertEqual(len(android), 25)
+            digest = hashlib.sha256()
+            for name in android:
+                digest.update(name.encode() + b"\0" + archive.read(name))
+            self.assertEqual(digest.hexdigest(), "2ebe2cfe287a45faa68cbe245722836f30f9f4f2400ec608ed2c06d1f3ac150f")
+
+    def test_restore_filters(self):
+        with ZipFile(branding.ARCHIVE) as archive:
+            names = archive.namelist()
+            for options, prefix in (({}, None), ({"icons_only": True}, "icons/"), ({"android_only": True}, "icons/android/")):
+                with tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    branding.restore(root, **options)
+                    wanted = [n for n in names if prefix is None or n.startswith(prefix)]
+                    expected = {n.split("/", 1)[1]: archive.read(n) for n in wanted}
+                    actual = {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+                    self.assertEqual(actual, expected)
+
+    def test_rejects_traversal_before_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "out"
+            evil = Path(directory) / "evil.zip"
+            with ZipFile(evil, "w") as archive:
+                archive.writestr("icons/android/safe.png", b"ok")
+                archive.writestr("icons/android/../../escape", b"no")
+            with patch.object(branding, "ARCHIVE", evil):
+                with self.assertRaises(ValueError):
+                    branding.restore(root)
+            self.assertFalse(root.exists())
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main()
