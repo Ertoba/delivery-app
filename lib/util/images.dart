@@ -126,7 +126,7 @@ class Images {
 
   ///Svg Images
   static const String changePasswordBgImage =
-      'assets/image/change_password_bg_image.svg';
+      'assets/image/change_password_bg_image.gif';
   static const String orderIcon = 'assets/image/order_on_the_way_icon.svg';
 
   /// rider
