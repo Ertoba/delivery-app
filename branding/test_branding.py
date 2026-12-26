@@ -65,5 +65,16 @@ class BrandingTest(unittest.TestCase):
                     branding.restore(root)
             self.assertFalse(root.exists())
 
+    def test_notification_vector(self):
+        import xml.etree.ElementTree as ET
+        ns = "{http://schemas.android.com/apk/res/android}"
+        svg = ET.parse(branding.ROOT / "branding/mili-mark.svg").getroot()
+        vector = ET.parse(branding.ROOT / "android/app/src/main/res/drawable/mili_notification_icon.xml").getroot()
+        self.assertEqual(vector.tag, "vector")
+        self.assertEqual((vector.get(ns + "width"), vector.get(ns + "height")), ("24dp", "24dp"))
+        self.assertEqual((vector.get(ns + "viewportWidth"), vector.get(ns + "viewportHeight")), ("1024", "1024"))
+        self.assertEqual(len(vector), 2)
+        self.assertEqual([p.get("d") for p in svg if p.tag.endswith("path")], [p.get(ns + "pathData") for p in vector])
+        self.assertTrue(all(p.get(ns + "fillColor") == "#FFFFFFFF" and p.get(ns + "fillType") == "evenOdd" for p in vector))
 if __name__ == "__main__":
     unittest.main()
